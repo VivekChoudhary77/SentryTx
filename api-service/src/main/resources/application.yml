@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: sentrytx-api
+  mvc:
+    problemdetails:
+      # Emit RFC 9457 application/problem+json for framework errors instead of
+      # Boot's default error body, so every failure has the same shape.
+      enabled: true
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.sentrytx: INFO

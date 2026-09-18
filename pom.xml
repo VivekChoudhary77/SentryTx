@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Spring Boot's starter-parent gives us curated, mutually-compatible versions for
+      every Spring/Jackson/JUnit artifact, plus sane compiler + resource-filtering
+      defaults. Child modules inherit all of it, so they declare artifacts without versions.
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.sentrytx</groupId>
+    <artifactId>sentrytx-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>sentrytx-parent</name>
+    <description>Real-time transaction fraud scoring service</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Spring AI 2.0.x is the line that supports Spring Boot 4.0.x / 4.1.x. -->
+        <spring-ai.version>2.0.1</spring-ai.version>
+    </properties>
+
+    <modules>
+        <module>api-service</module>
+        <!-- reasoning-lambda is added in Phase 4 -->
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <!--
+              A BOM ("bill of materials") is a version catalog: importing it here pins every
+              Spring AI artifact to one coherent release. Nothing depends on it yet; Phase 4's
+              reasoning-lambda module will declare spring-ai-starter-model-bedrock-converse
+              with no <version> and pick it up from here.
+            -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+</project>
