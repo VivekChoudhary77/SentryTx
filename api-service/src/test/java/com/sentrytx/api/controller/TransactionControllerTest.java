@@ -3,6 +3,7 @@ package com.sentrytx.api.controller;
 import com.sentrytx.api.model.Transaction;
 import com.sentrytx.api.model.TransactionResponse;
 import com.sentrytx.api.model.TransactionStatus;
+import com.sentrytx.api.model.TriggeredRule;
 import com.sentrytx.api.service.TransactionIngestionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,7 +41,8 @@ class TransactionControllerTest {
     void acceptsValidTransaction() {
         Instant receivedAt = Instant.parse("2026-09-18T10:15:30Z");
         given(ingestionService.ingest(any(Transaction.class))).willReturn(
-                new TransactionResponse("txn-001", TransactionStatus.RECEIVED, receivedAt));
+                new TransactionResponse("txn-001", TransactionStatus.ESCALATED, receivedAt, 60,
+                        List.of(new TriggeredRule("GEO_JUMP", "5570 km in 30 min"))));
 
         String payload = """
                 {
@@ -59,9 +62,13 @@ class TransactionControllerTest {
                 .hasPathSatisfying("$.transactionId",
                         value -> assertThat(value).asString().isEqualTo("txn-001"))
                 .hasPathSatisfying("$.status",
-                        value -> assertThat(value).asString().isEqualTo("RECEIVED"))
+                        value -> assertThat(value).asString().isEqualTo("ESCALATED"))
                 .hasPathSatisfying("$.receivedAt",
-                        value -> assertThat(value).asString().isNotBlank());
+                        value -> assertThat(value).asString().isNotBlank())
+                .hasPathSatisfying("$.riskScore",
+                        value -> assertThat(value).asNumber().isEqualTo(60))
+                .hasPathSatisfying("$.triggeredRules[0].rule",
+                        value -> assertThat(value).asString().isEqualTo("GEO_JUMP"));
     }
 
     @Test

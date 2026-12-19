@@ -13,3 +13,23 @@ server:
 logging:
   level:
     com.sentrytx: INFO
+
+# Rule engine tuning (bound to ScoringProperties). Each tripped rule adds its weight;
+# a total >= escalation-threshold escalates. With these defaults any single rule escalates.
+sentrytx:
+  scoring:
+    escalation-threshold: 50
+    history-limit: 50
+    amount-outlier:
+      z-score-threshold: 3.0
+      min-history: 5
+      fallback-ceiling: 5000
+      weight: 50
+    velocity:
+      window: 1m
+      max-transactions: 5
+      weight: 50
+    geo-jump:
+      max-speed-kmh: 900
+      min-distance-km: 50
+      weight: 60

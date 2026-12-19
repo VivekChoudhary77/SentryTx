@@ -29,3 +29,5 @@ Thumbs.db
 # LocalStack volume (Phase 3)
 local/.localstack/
 volume/
+
+CLAUDE.md

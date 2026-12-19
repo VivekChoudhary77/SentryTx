@@ -2,11 +2,13 @@ package com.sentrytx.api;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
  * Entry point for the SentryTx ingest API.
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class ApiServiceApplication {
 
     public static void main(String[] args) {
