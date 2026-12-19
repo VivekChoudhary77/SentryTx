@@ -1,6 +1,9 @@
 spring:
   application:
     name: sentrytx-api
+  profiles:
+    # Safety net: unless a profile is chosen explicitly, talk to LocalStack, never real AWS.
+    default: local
   mvc:
     problemdetails:
       # Emit RFC 9457 application/problem+json for framework errors instead of
@@ -17,6 +20,10 @@ logging:
 # Rule engine tuning (bound to ScoringProperties). Each tripped rule adds its weight;
 # a total >= escalation-threshold escalates. With these defaults any single rule escalates.
 sentrytx:
+  aws:
+    region: us-east-1
+    transactions-table: sentrytx-transactions
+    escalation-queue: sentrytx-escalations
   scoring:
     escalation-threshold: 50
     history-limit: 50

@@ -1,0 +1,4 @@
+# LocalStack, started with local/docker-compose.yml.
+sentrytx:
+  aws:
+    endpoint: http://localhost:4566

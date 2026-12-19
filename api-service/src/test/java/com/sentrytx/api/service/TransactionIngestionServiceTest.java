@@ -1,20 +1,22 @@
 package com.sentrytx.api.service;
 
 import com.sentrytx.api.config.ScoringProperties;
+import com.sentrytx.api.model.ScoredTransaction;
 import com.sentrytx.api.model.Transaction;
 import com.sentrytx.api.model.TransactionResponse;
 import com.sentrytx.api.model.TransactionStatus;
 import com.sentrytx.api.model.TriggeredRule;
-import com.sentrytx.api.repository.InMemoryTransactionHistoryRepository;
 import com.sentrytx.api.scoring.AmountOutlierRule;
 import com.sentrytx.api.scoring.GeoJumpRule;
 import com.sentrytx.api.scoring.RuleEngine;
 import com.sentrytx.api.scoring.VelocityRule;
+import com.sentrytx.api.support.FakeTransactionHistoryRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.sentrytx.api.support.Fixtures.LONDON;
@@ -25,12 +27,13 @@ import static com.sentrytx.api.support.Fixtures.tx;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Wires the real rules, engine and in-memory repository together without Spring, to check
- * the ingest flow end to end: normalise → read history → score → save.
+ * Wires the real rules and engine to a fake store and queue, without Spring, to check
+ * the ingest flow: normalise → read history → score → save → publish.
  */
 class TransactionIngestionServiceTest {
 
-    private final InMemoryTransactionHistoryRepository repository = new InMemoryTransactionHistoryRepository();
+    private final FakeTransactionHistoryRepository repository = new FakeTransactionHistoryRepository();
+    private final List<ScoredTransaction> published = new ArrayList<>();
     private final TransactionIngestionService service = newService();
 
     private TransactionIngestionService newService() {
@@ -39,7 +42,8 @@ class TransactionIngestionServiceTest {
                 new AmountOutlierRule(properties),
                 new VelocityRule(properties),
                 new GeoJumpRule(properties)), properties);
-        return new TransactionIngestionService(engine, repository, properties, Clock.fixed(T0, ZoneOffset.UTC));
+        return new TransactionIngestionService(
+                engine, repository, published::add, properties, Clock.fixed(T0, ZoneOffset.UTC));
     }
 
     @Test
@@ -69,6 +73,29 @@ class TransactionIngestionServiceTest {
         assertThat(response.triggeredRules()).isEmpty();
         assertThat(repository.findRecentByAccount("acc-1", 10))
                 .extracting(Transaction::transactionId).containsExactly("t1");
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void escalatedTransactionIsStoredAndPublished() {
+        service.ingest(tx().id("big").amount("9000").build());
+
+        ScoredTransaction stored = repository.saved.get("big");
+        assertThat(stored.status()).isEqualTo(TransactionStatus.ESCALATED);
+        assertThat(stored.riskScore()).isEqualTo(50);
+        assertThat(published).containsExactly(stored);
+    }
+
+    @Test
+    void retryWithSameIdIsNotScoredAgainstItself() {
+        for (int i = 0; i < 5; i++) {
+            service.ingest(tx().id("t" + i).at(Duration.ofSeconds(i)).build());
+        }
+
+        // Counting the stored copy as well would make this the 6th in the window
+        TransactionResponse retry = service.ingest(tx().id("t4").at(Duration.ofSeconds(4)).build());
+
+        assertThat(retry.status()).isEqualTo(TransactionStatus.CLEARED);
     }
 
     @Test

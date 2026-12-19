@@ -1,0 +1,22 @@
+# Local AWS stand-in. Start with:
+#   docker compose -f local/docker-compose.yml up -d --wait
+name: sentrytx
+
+services:
+  localstack:
+    # Pinned on purpose: releases from 2026.03 onward refuse to start without an auth token.
+    image: localstack/localstack:4.14.0
+    ports:
+      - "127.0.0.1:4566:4566"   # every emulated AWS service; reachable from this machine only
+    environment:
+      SERVICES: sqs,dynamodb
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      # LocalStack runs everything in ready.d once its services are up.
+      - ./localstack-init:/etc/localstack/init/ready.d:ro
+    healthcheck:
+      # Healthy only after the init script has succeeded, so `--wait` means "table and queue exist".
+      test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/init/ready | grep -q SUCCESSFUL"]
+      interval: 3s
+      timeout: 3s
+      retries: 40

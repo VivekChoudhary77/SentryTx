@@ -13,6 +13,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import software.amazon.awssdk.core.exception.SdkClientException;
+
 import java.time.Instant;
 import java.util.List;
 
@@ -101,5 +103,20 @@ class TransactionControllerTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
         verifyNoInteractions(ingestionService);
+    }
+
+    @Test
+    void awsFailureBecomes503Problem() {
+        given(ingestionService.ingest(any(Transaction.class)))
+                .willThrow(SdkClientException.create("connection refused: internal-host"));
+
+        assertThat(mockMvc.post().uri(ENDPOINT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        { "accountId": "acc-123", "amount": 5, "currency": "USD" }
+                        """))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyText().contains("Retry").doesNotContain("internal-host");
     }
 }
