@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: sentrytx-reasoning
+  main:
+    web-application-type: none
+  profiles:
+    # Same safety net as api-service: DynamoDB and SQS are LocalStack unless told otherwise.
+    default: local
+  ai:
+    bedrock:
+      aws:
+        region: us-east-1
+        # Limit for one model answer, including the AWS SDK's own retries of failed calls.
+        timeout: 25s
+      converse:
+        chat:
+          # The model choice is this one line. Cheaper alternative: openai.gpt-oss-20b-1:0
+          model: openai.gpt-oss-120b-1:0
+          # The model's hidden reasoning counts towards this limit too.
+          max-tokens: 2000
+
+sentrytx:
+  aws:
+    region: us-east-1
+    transactions-table: sentrytx-transactions
+    escalation-queue: sentrytx-escalations
+  reasoning:
+    # Same as api-service: the model should see the history the rules judged by.
+    history-limit: 50
+    # Ask again when an answer is unusable, at most this many times in total. Each one is billed.
+    max-attempts: 2
+    circuit-breaker:
+      window: 10
+      min-calls: 5
+      failure-rate-percent: 50
+      open-for: 60s

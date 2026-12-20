@@ -33,16 +33,16 @@
 
     <modules>
         <module>api-service</module>
-        <!-- reasoning-lambda is added in Phase 4 -->
+        <module>reasoning-lambda</module>
     </modules>
 
     <dependencyManagement>
         <dependencies>
             <!--
               A BOM ("bill of materials") is a version catalog: importing it here pins every
-              Spring AI artifact to one coherent release. Nothing depends on it yet; Phase 4's
-              reasoning-lambda module will declare spring-ai-starter-model-bedrock-converse
-              with no <version> and pick it up from here.
+              Spring AI artifact to one coherent release. reasoning-lambda
+              declares spring-ai-starter-model-bedrock-converse with no <version> and picks
+              it up from here.
             -->
             <dependency>
                 <groupId>org.springframework.ai</groupId>

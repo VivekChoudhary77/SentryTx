@@ -1,0 +1,5 @@
+# DynamoDB and SQS come from LocalStack. Bedrock has no free emulator, so the model call
+# goes to real AWS with your `aws login` credentials and costs a fraction of a cent.
+sentrytx:
+  aws:
+    endpoint: http://localhost:4566
